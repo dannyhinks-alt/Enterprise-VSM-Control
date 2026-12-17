@@ -142,14 +142,36 @@ async function run(name, ctxOpts, expectZoom) {
   check((await page.locator('[data-testid="btn-refresh-vsm"]').count()) === 1, 'Re-Import / Refresh button present');
   await page.keyboard.press('Escape');
 
-  // Guides.
-  await page.locator('[data-testid="btn-guide"]').scrollIntoViewIfNeeded();
-  await page.click('[data-testid="btn-guide"]');
-  check(await page.locator('[data-testid="guide-schematic"]').isVisible(), 'Architecture & Guide schematic opens');
-  await page.keyboard.press('Escape');
-  await page.click('[data-testid="btn-kpi"]');
-  check((await page.locator('[data-testid="kpi-card"]').count()) >= 20, 'KPI & Control Guide shows >= 20 cards');
-  await page.keyboard.press('Escape');
+  // Guides: sticky header + mobile sticky "← Back to Map" footer survive scrolling to the very bottom.
+  const mobile = vp.width < 640;
+  for (const [btn, probe, label] of [['btn-guide', 'guide-schematic', 'Architecture & Guide'], ['btn-kpi', 'kpi-card', 'KPI & Control Guide']]) {
+    await page.locator(`[data-testid="${btn}"]`).scrollIntoViewIfNeeded();
+    await page.click(`[data-testid="${btn}"]`);
+    await page.locator(`[data-testid="${probe}"]`).first().waitFor();
+    if (probe === 'kpi-card') check((await page.locator('[data-testid="kpi-card"]').count()) >= 20, 'KPI & Control Guide shows >= 20 cards');
+    else check(await page.locator('[data-testid="guide-schematic"]').isVisible(), 'Architecture & Guide schematic opens');
+    if (probe === 'guide-schematic') await page.locator('[role="tab"]', { hasText: 'Step-by-step coaching' }).click();
+    await page.waitForTimeout(300); // let the open animation settle
+    const scrolled = await page.evaluate(() => {
+      const d = document.querySelector('[role="dialog"]');
+      d.scrollTop = d.scrollHeight;
+      return { moved: d.scrollTop, top: d.getBoundingClientRect().top };
+    });
+    await page.waitForTimeout(100);
+    const head = await page.locator('[data-testid="modal-header"]').boundingBox();
+    const close = await page.locator('[data-testid="modal-close"]').boundingBox();
+    check(scrolled.moved > 0 || !mobile, `${label}: long guide scrolls inside the modal (${scrolled.moved}px)`);
+    check(Math.abs(head.y - Math.max(0, scrolled.top)) <= 1 && (await inViewport(page, '[data-testid="modal-close"]')), `${label}: sticky header + close stay on screen after scrolling to bottom`);
+    check(close.height >= 40 && close.width >= 40, `${label}: close button >= 40px (${close.width}×${close.height})`);
+    if (mobile) {
+      check(await inViewport(page, '[data-testid="modal-back-footer"]'), `${label}: sticky "← Back to Map" footer visible at bottom`);
+      await page.click('[data-testid="modal-back-footer"]');
+    } else {
+      check(!(await page.locator('[data-testid="modal-back-footer"]').isVisible()), `${label}: mobile footer hidden on desktop`);
+      await page.click('[data-testid="modal-close"]');
+    }
+    check((await page.locator('[role="dialog"]').count()) === 0, `${label}: Back to Map returns to the map`);
+  }
 
   // Drawers open on demand.
   for (const d of ['exec', 'stores', 'cells', 'swim']) {
