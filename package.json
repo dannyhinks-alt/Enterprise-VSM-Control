@@ -1,0 +1,35 @@
+{
+  "name": "enterprise-vsm-control",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Enterprise-VSM-Control: top-level Macro Value Stream & Factory Control Map (multi-tier roll-up of Lean-VSM .vsm.json streams, Stores/Supermarkets, CONWIP and POLCA).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "build:offline": "vite build --mode offline --outDir dist-offline",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "check:structure": "node scripts/check-structure.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "verify": "npm run check:structure && npm run typecheck && npm test && npm run build:offline && npm run smoke"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}
